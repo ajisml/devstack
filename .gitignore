@@ -1,0 +1,16 @@
+# Binary hasil build (ada di GitHub Releases)
+/devstack.exe
+/devstack
+*.zip
+*.part
+/Output/
+
+# Folder runtime bila DEVSTACK_HOME diarahkan ke folder repo
+/bin/
+/cache/
+/data/
+/logs/
+/tmp/
+/www/
+/etc/
+devstack.json

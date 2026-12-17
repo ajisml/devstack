@@ -113,6 +113,16 @@ func TestGenerateHttpdConf(t *testing.T) {
 	if err := os.MkdirAll(pmaDir(), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// Hanya sebagian modul ada; mpm_winnt built-in di Windows (tanpa .so).
+	modDir := filepath.Join(apacheDir(cfg.Apache), "modules")
+	if err := os.MkdirAll(modDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"mod_rewrite.so", "mod_dir.so"} {
+		if err := os.WriteFile(filepath.Join(modDir, f), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := generateHttpdConf(); err != nil {
 		t.Fatal(err)
 	}
@@ -127,11 +137,15 @@ func TestGenerateHttpdConf(t *testing.T) {
 		"PHPIniDir",
 		"Alias /phpmyadmin",
 		"DocumentRoot",
-		"mod_mpm_winnt.so",
+		"mod_rewrite.so",
+		"mod_dir.so",
 	} {
 		if !strings.Contains(conf, want) {
 			t.Errorf("httpd.conf tidak mengandung %q", want)
 		}
+	}
+	if strings.Contains(conf, "mod_mpm_winnt.so") {
+		t.Error("httpd.conf memuat mod_mpm_winnt.so yang tidak ada filenya")
 	}
 	if strings.Contains(conf, `\`) && !strings.Contains(conf, `\.php`) {
 		t.Errorf("httpd.conf masih mengandung backslash path:\n%s", conf)

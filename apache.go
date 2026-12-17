@@ -139,27 +139,36 @@ ErrorLog "%s"
 LogLevel warn
 TypesConfig "%s/conf/mime.types"
 
-LoadModule mpm_winnt_module "%s/mod_mpm_winnt.so"
-LoadModule authn_core_module "%s/mod_authn_core.so"
-LoadModule authz_core_module "%s/mod_authz_core.so"
-LoadModule authz_host_module "%s/mod_authz_host.so"
-LoadModule access_compat_module "%s/mod_access_compat.so"
-LoadModule dir_module "%s/mod_dir.so"
-LoadModule mime_module "%s/mod_mime.so"
-LoadModule log_config_module "%s/mod_log_config.so"
-LoadModule env_module "%s/mod_env.so"
-LoadModule setenvif_module "%s/mod_setenvif.so"
-LoadModule headers_module "%s/mod_headers.so"
-LoadModule rewrite_module "%s/mod_rewrite.so"
-LoadModule alias_module "%s/mod_alias.so"
-LoadModule negotiation_module "%s/mod_negotiation.so"
 `,
 		srvRoot, cfg.ApachePort,
 		slash(filepath.Join(logsDir(), "httpd.pid")),
 		slash(filepath.Join(logsDir(), "apache-error.log")),
-		srvRoot,
-		modules, modules, modules, modules, modules, modules, modules,
-		modules, modules, modules, modules, modules, modules, modules)
+		srvRoot)
+
+	// Hanya muat modul yang filenya benar-benar ada. Di build Windows,
+	// mpm_winnt sudah built-in (tidak ada mod_mpm_winnt.so), dan daftar
+	// modul bisa berubah antar rilis Apache Lounge.
+	apacheModules := []struct{ name, file string }{
+		{"mpm_winnt_module", "mod_mpm_winnt.so"},
+		{"authn_core_module", "mod_authn_core.so"},
+		{"authz_core_module", "mod_authz_core.so"},
+		{"authz_host_module", "mod_authz_host.so"},
+		{"access_compat_module", "mod_access_compat.so"},
+		{"dir_module", "mod_dir.so"},
+		{"mime_module", "mod_mime.so"},
+		{"log_config_module", "mod_log_config.so"},
+		{"env_module", "mod_env.so"},
+		{"setenvif_module", "mod_setenvif.so"},
+		{"headers_module", "mod_headers.so"},
+		{"rewrite_module", "mod_rewrite.so"},
+		{"alias_module", "mod_alias.so"},
+		{"negotiation_module", "mod_negotiation.so"},
+	}
+	for _, m := range apacheModules {
+		if exists(filepath.Join(apacheDir(cfg.Apache), "modules", m.file)) {
+			fmt.Fprintf(&b, "LoadModule %s \"%s/%s\"\n", m.name, modules, m.file)
+		}
+	}
 
 	if cfg.PHPActive != "" {
 		phpHome := slash(phpDir(cfg.PHPActive))

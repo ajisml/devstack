@@ -13,7 +13,7 @@ import (
 )
 
 const appName = "DevStack"
-const appVersion = "0.1.2"
+const appVersion = "0.1.3"
 
 // Config disimpan di <root>/devstack.json
 type Config struct {

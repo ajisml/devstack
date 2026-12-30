@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -97,6 +98,7 @@ Lainnya:
   devstack config             lihat konfigurasi
   devstack config apache-port 8080
   devstack config mysql-port 3307
+  devstack config mysql-bind 0.0.0.0   akses MySQL dari jaringan lokal
   devstack vhost add blog     virtual host blog.test -> www\blog
   devstack open [phpmyadmin]  buka browser
   devstack doctor             cek kesehatan instalasi
@@ -227,13 +229,32 @@ func cmdConfig(args []string) error {
 		infof("Folder        %s", rootDir())
 		infof("Apache        %s (port %d)", orDash(cfg.Apache), cfg.ApachePort)
 		infof("PHP aktif     %s", orDash(cfg.PHPActive))
-		infof("MySQL         %s (port %d)", orDash(cfg.MySQL), cfg.MySQLPort)
+		infof("MySQL         %s (%s:%d)", orDash(cfg.MySQL), mysqlBind(cfg), cfg.MySQLPort)
 		infof("phpMyAdmin    %s", orDash(pmaInstalledVersion()))
 		infof("DocumentRoot  %s", wwwDir())
 		return nil
 	}
 	if len(args) != 2 {
-		return fmt.Errorf("pakai: devstack config apache-port|mysql-port <angka>")
+		return fmt.Errorf("pakai: devstack config apache-port|mysql-port <angka> atau mysql-bind <ip>")
+	}
+	if args[0] == "mysql-bind" {
+		if net.ParseIP(args[1]) == nil {
+			return fmt.Errorf("bind-address tidak valid: %s (contoh 127.0.0.1 atau 0.0.0.0)", args[1])
+		}
+		cfg.MySQLBind = args[1]
+		if err := saveConfig(cfg); err != nil {
+			return err
+		}
+		if cfg.MySQL != "" {
+			_ = generateMyIni()
+		}
+		infof("mysql-bind sekarang %s. Restart MySQL agar berlaku: devstack restart mysql", args[1])
+		if args[1] != "127.0.0.1" && args[1] != "::1" {
+			infof("Peringatan: MySQL bisa diakses dari jaringan. Root DevStack tanpa password")
+			infof("hanya untuk localhost; buat user berpassword khusus untuk akses jaringan,")
+			infof("dan izinkan mysqld.exe di Windows Firewall bila diminta.")
+		}
+		return nil
 	}
 	port, err := strconv.Atoi(args[1])
 	if err != nil || port < 1 || port > 65535 {

@@ -139,7 +139,7 @@ func startService(service string) error {
 			return fmt.Errorf("MySQL tidak kunjung jalan; cek log: %s",
 				filepath.Join(logsDir(), "mysql-error.log"))
 		}
-		infof("MySQL %s jalan di 127.0.0.1:%d (root, tanpa password).", cfg.MySQL, cfg.MySQLPort)
+		infof("MySQL %s jalan di %s:%d (root, tanpa password).", cfg.MySQL, mysqlBind(cfg), cfg.MySQLPort)
 		return nil
 	}
 	return fmt.Errorf("layanan tidak dikenal: %s (pakai apache|mysql|all)", service)
@@ -247,7 +247,7 @@ func cmdStatus() error {
 	}
 	mysqlState := "berhenti"
 	if isRunning("mysql") {
-		mysqlState = fmt.Sprintf("jalan (PID %d, 127.0.0.1:%d)", readPID("mysql"), cfg.MySQLPort)
+		mysqlState = fmt.Sprintf("jalan (PID %d, %s:%d)", readPID("mysql"), mysqlBind(cfg), cfg.MySQLPort)
 	}
 	infof("DevStack %s di %s", appVersion, rootDir())
 	infof("  Apache      %s  [%s]", orDash(cfg.Apache), apacheState)

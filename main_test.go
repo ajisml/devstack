@@ -192,3 +192,44 @@ func TestGeneratePHPIni(t *testing.T) {
 		t.Error("php.ini custom tertimpa")
 	}
 }
+
+func TestGenerateMyIniPreservesManualBind(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("DEVSTACK_HOME", home)
+	if err := ensureDirs(); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveConfig(Config{MySQL: "8.4.11", MySQLPort: 3306}); err != nil {
+		t.Fatal(err)
+	}
+	// Edit manual pengguna: bind ke semua interface untuk jaringan lokal.
+	if err := os.WriteFile(myIniPath(), []byte("[mysqld]\nbind-address=0.0.0.0\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateMyIni(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(myIniPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "bind-address=0.0.0.0") {
+		t.Errorf("edit manual bind-address tertimpa:\n%s", b)
+	}
+	if got := loadConfig().MySQLBind; got != "0.0.0.0" {
+		t.Errorf("MySQLBind tersimpan = %q, mau 0.0.0.0", got)
+	}
+	// Config eksplisit menang atas isi file.
+	cfg := loadConfig()
+	cfg.MySQLBind = "127.0.0.1"
+	if err := saveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateMyIni(); err != nil {
+		t.Fatal(err)
+	}
+	b, _ = os.ReadFile(myIniPath())
+	if !strings.Contains(string(b), "bind-address=127.0.0.1") {
+		t.Errorf("config mysql-bind tidak menang:\n%s", b)
+	}
+}

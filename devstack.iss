@@ -4,7 +4,7 @@
 ; phpMyAdmin diunduh saat pengguna menjalankan "devstack setup".
 
 #define AppName "DevStack"
-#define AppVersion "0.1.3"
+#define AppVersion "0.1.4"
 
 [Setup]
 AppId={{8F3A2C41-6B7E-4D2A-9C15-1234567890AB}

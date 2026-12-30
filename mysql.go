@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -121,17 +122,37 @@ func installMySQL(input string) (string, error) {
 
 func myIniPath() string { return filepath.Join(etcDir(), "my.ini") }
 
+var bindAddressRe = regexp.MustCompile(`(?m)^\s*bind-address\s*=\s*(\S+)\s*$`)
+
 func generateMyIni() error {
 	cfg := loadConfig()
 	if cfg.MySQL == "" {
 		return fmt.Errorf("MySQL belum terpasang")
 	}
+	// bind-address: dari devstack.json bila diatur lewat
+	// `devstack config mysql-bind`, selain itu pertahankan edit manual
+	// di my.ini yang sudah ada (jangan ditimpa balik ke 127.0.0.1).
+	bind := cfg.MySQLBind
+	if bind == "" {
+		if old, err := os.ReadFile(myIniPath()); err == nil {
+			if m := bindAddressRe.FindSubmatch(old); m != nil {
+				bind = string(m[1])
+				cfg.MySQLBind = bind
+				_ = saveConfig(cfg)
+			}
+		}
+	}
+	if bind == "" {
+		bind = "127.0.0.1"
+	}
 	content := fmt.Sprintf(`# Dibuat otomatis oleh DevStack.
+# bind-address diatur lewat: devstack config mysql-bind <ip>
+# (edit manual bind-address di file ini juga dipertahankan)
 [mysqld]
 basedir="%s"
 datadir="%s"
 port=%d
-bind-address=127.0.0.1
+bind-address=%s
 character-set-server=utf8mb4
 collation-server=utf8mb4_unicode_ci
 log-error="%s"
@@ -144,7 +165,7 @@ port=%d
 host=127.0.0.1
 default-character-set=utf8mb4
 `,
-		slash(mysqlDir(cfg.MySQL)), slash(dataDir()), cfg.MySQLPort,
+		slash(mysqlDir(cfg.MySQL)), slash(dataDir()), cfg.MySQLPort, bind,
 		slash(filepath.Join(logsDir(), "mysql-error.log")),
 		slash(filepath.Join(logsDir(), "mysql.pid")),
 		cfg.MySQLPort)

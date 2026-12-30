@@ -76,6 +76,7 @@ Pilihan saat setup: `devstack setup --php 8.3 --mysql 9.7 --port 8080`
 | `devstack upgrade` | upgrade PHP aktif + Apache + phpMyAdmin sekaligus |
 | `devstack config apache-port 8080` | ganti port Apache |
 | `devstack config mysql-port 3307` | ganti port MySQL |
+| `devstack config mysql-bind 0.0.0.0` | MySQL bisa diakses dari jaringan lokal (default `127.0.0.1`) |
 | `devstack vhost add blog` | virtual host `blog.test` → `www\blog` |
 | `devstack env` / `env set` | lihat / terapkan ulang environment |
 | `devstack doctor` | cek kesehatan instalasi |
@@ -113,7 +114,12 @@ C:\DevStack\
 - Data MySQL dipakai bersama antar versi MySQL. Naik cabang besar
   (8.4 → 9.7) tidak bisa dibalik; backup dulu folder `data\mysql`.
 - Root MySQL tanpa password dan phpMyAdmin hanya boleh diakses dari
-  localhost (`Require local`). Jangan expose ke jaringan.
+  localhost (`Require local`). Untuk akses MySQL dari jaringan lokal:
+  `devstack config mysql-bind 0.0.0.0` lalu `devstack restart mysql`,
+  buat user berpassword khusus jaringan (root tanpa password tetap
+  hanya localhost), dan izinkan `mysqld.exe` di Windows Firewall.
+  Edit manual `bind-address` di `etc\my.ini` juga dipertahankan,
+  tidak ditimpa saat start.
 - Virtual host butuh baris `127.0.0.1 nama.test` di file hosts Windows
   (perintahnya ditampilkan saat `vhost add`).
 

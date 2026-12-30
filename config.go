@@ -13,7 +13,7 @@ import (
 )
 
 const appName = "DevStack"
-const appVersion = "0.1.3"
+const appVersion = "0.1.4"
 
 // Config disimpan di <root>/devstack.json
 type Config struct {
@@ -22,6 +22,7 @@ type Config struct {
 	MySQL      string `json:"mysql,omitempty"`
 	ApachePort int    `json:"apache_port,omitempty"`
 	MySQLPort  int    `json:"mysql_port,omitempty"`
+	MySQLBind  string `json:"mysql_bind,omitempty"`
 	Blowfish   string `json:"blowfish,omitempty"`
 }
 
@@ -242,4 +243,12 @@ func positional(args []string) []string {
 
 func infof(format string, args ...any) {
 	fmt.Printf(format+"\n", args...)
+}
+
+// mysqlBind mengembalikan bind-address efektif MySQL (default lokal saja).
+func mysqlBind(cfg Config) string {
+	if cfg.MySQLBind != "" {
+		return cfg.MySQLBind
+	}
+	return "127.0.0.1"
 }
